@@ -25,7 +25,10 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 function useVisible(ref, margin = '0px') {
   const [visible, setVisible] = useState(false)
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {rootMargin: margin})
+    const threshold = 0.001
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(entry.isIntersecting && entry.intersectionRatio >= threshold)
+    }, {rootMargin: margin, threshold})
     observer.observe(ref.current)
     return () => observer.disconnect()
   }, [ref, margin])
