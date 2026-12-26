@@ -37,7 +37,8 @@ img { user-select: none; -webkit-user-drag: none }
 .hero-image, .study-image { position: absolute; inset: 0; z-index: -1 }
 .hero-image > *, .study-image > * { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover }
 .hero-image > * { object-position: 47% 22% }
-.hero-image video, .study-image video { opacity: 0; transition: opacity 1s ease }
+.hero-image video { opacity: 0; transition: opacity 120ms ease-out }
+.study-image video { opacity: 0; transition: opacity 1s ease }
 .hero-image video.playing, .study-image video.playing { opacity: 1 }
 header, .lower, footer {
   display: flex;
