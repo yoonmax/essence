@@ -13,6 +13,7 @@ import {
 import { Audio } from "@remotion/media";
 import { loadFont } from "@remotion/fonts";
 import { TransitionSeries, linearTiming } from "@remotion/transitions";
+import type { TransitionPresentationComponentProps } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 
 loadFont({
@@ -39,6 +40,35 @@ function Negative({ shot }: { shot: string }) {
       src={staticFile("plates/" + shot + "/" + idx + ".jpg")}
       style={{ width: "100%", height: "100%" }}
     />
+  );
+}
+
+// The incoming flutes sharpen inside the expanding droplet. The projected
+// rim moves from about a quarter-frame radius to outside the lens.
+function ThroughWater({
+  children,
+  presentationDirection,
+  presentationProgress: p,
+}: TransitionPresentationComponentProps<Record<string, never>>) {
+  if (presentationDirection === "exiting" || p >= 1) return <>{children}</>;
+  const center = 54 - 4 * p;
+  const radius = interpolate(p, [0, 0.36, 0.63, 1], [14, 36, 64, 126]);
+  return (
+    <AbsoluteFill
+      style={{
+        maskImage: `radial-gradient(circle farthest-corner at ${center}% 50%, #000 ${Math.max(0, radius - 20)}%, transparent ${radius}% )`,
+        opacity: interpolate(p, [0, 0.26, 0.7, 1], [0, 0.32, 0.94, 1]),
+      }}
+    >
+      <AbsoluteFill
+        style={{
+          scale: 1 + 0.16 * (1 - p),
+          filter: `blur(${15 * (1 - p) ** 2}px)`,
+        }}
+      >
+        {children}
+      </AbsoluteFill>
+    </AbsoluteFill>
   );
 }
 
@@ -212,7 +242,10 @@ export function Essence() {
         >
           <Negative shot="liquid" />
         </TransitionSeries.Sequence>
-        <TransitionSeries.Transition presentation={fade()} timing={drift} />
+        <TransitionSeries.Transition
+          presentation={{ component: ThroughWater, props: {} }}
+          timing={drift}
+        />
         <TransitionSeries.Sequence name="IV · Glass" durationInFrames={192}>
           <Negative shot="glass" />
         </TransitionSeries.Sequence>
