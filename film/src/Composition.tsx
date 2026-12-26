@@ -27,17 +27,17 @@ const ease = {
   easing: Easing.bezier(0.4, 0, 0.3, 1),
 } as const;
 const drift = linearTiming({
-  durationInFrames: 24,
+  durationInFrames: 60,
   easing: Easing.inOut(Easing.sin),
 });
 
 function Negative({ shot }: { shot: string }) {
   const f = useCurrentFrame();
-  const idx = shot === "reveal" ? Math.min(240, f) : f;
+  if (shot === "reveal" && f >= 635) return null;
   return (
     <Img
       name={shot}
-      src={staticFile("plates/" + shot + "/" + idx + ".jpg")}
+      src={staticFile("plates/" + shot + "/" + f + ".jpg")}
       style={{ width: "100%", height: "100%" }}
     />
   );
@@ -74,7 +74,7 @@ function ThroughWater({
 
 function Light() {
   const f = useCurrentFrame();
-  const p = f / 132;
+  const p = f / 330;
   return (
     <AbsoluteFill>
       <Negative shot="light" />
@@ -96,7 +96,7 @@ function Light() {
             "linear-gradient(180deg,transparent 39%, #ffebbd14 44%, #fffce9a8 49%, #ffd49020 50%, #fff9db99 50.6%,transparent 55%)",
           mixBlendMode: "screen",
           filter: "blur(18px)",
-          opacity: interpolate(f, [0, 64, 126], [0.18, 0.92, 0], ease),
+          opacity: interpolate(f, [0, 160, 315], [0.18, 0.92, 0], ease),
         }}
       />
       {Array.from({ length: 64 }, (_, i) => {
@@ -128,7 +128,7 @@ function Light() {
 function Signature({ poster = false }: { poster?: boolean }) {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const frame = poster ? 120 : f;
+  const frame = poster ? 5 * fps : f;
   return (
     <div
       style={{
@@ -187,7 +187,7 @@ function Settle() {
     <AbsoluteFill>
       <Negative shot="reveal" />
       <AbsoluteFill
-        style={{ opacity: interpolate(frame, [237, 254], [0, 1], ease) }}
+        style={{ opacity: interpolate(frame, [592, 635], [0, 1], ease) }}
       >
         <Img
           name="Alabaster"
@@ -205,7 +205,7 @@ function Shutter() {
     <AbsoluteFill
       style={{
         background: "#160b07",
-        opacity: interpolate(frame, [0, 27, 892, 911], [0.88, 0, 0, 1], ease),
+        opacity: interpolate(frame, [0, 68, 2230, 2279], [0.88, 0, 0, 1], ease),
       }}
     />
   );
@@ -228,17 +228,17 @@ export function Essence() {
   return (
     <AbsoluteFill style={{ background: "#f7e4c9" }}>
       <TransitionSeries name="Refractions">
-        <TransitionSeries.Sequence name="I · Light" durationInFrames={132}>
+        <TransitionSeries.Sequence name="I · Light" durationInFrames={330}>
           <Light />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={drift} />
-        <TransitionSeries.Sequence name="II · Silk" durationInFrames={168}>
+        <TransitionSeries.Sequence name="II · Silk" durationInFrames={420}>
           <Negative shot="silk" />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={drift} />
         <TransitionSeries.Sequence
           name="III · Suspension"
-          durationInFrames={192}
+          durationInFrames={480}
         >
           <Negative shot="liquid" />
         </TransitionSeries.Sequence>
@@ -246,18 +246,18 @@ export function Essence() {
           presentation={{ component: ThroughWater, props: {} }}
           timing={drift}
         />
-        <TransitionSeries.Sequence name="IV · Glass" durationInFrames={192}>
+        <TransitionSeries.Sequence name="IV · Glass" durationInFrames={480}>
           <Negative shot="glass" />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={fade()} timing={drift} />
         <TransitionSeries.Sequence
           name="V · Reveal and VI · Stillness"
-          durationInFrames={324}
+          durationInFrames={810}
         >
           <Settle />
         </TransitionSeries.Sequence>
       </TransitionSeries>
-      <Sequence name="VI · Signature" from={768} durationInFrames={144}>
+      <Sequence name="VI · Signature" from={1920} durationInFrames={360}>
         <Signature />
       </Sequence>
       <Shutter />

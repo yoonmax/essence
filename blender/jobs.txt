@@ -1,13 +1,19 @@
-# Film negatives and gallery renders
-silk 1920 5 frame 0 2
-light 1920 5 frame 0 2
-liquid 1920 5 frame 0 2
-water 1920 5 frame 130 2
-glass 1920 6 frame 0 2
-reveal 1920 6 frame 0 2
-bottle 1920 6 frame 0 6
-silk 3840 18 still 12
-liquid 3840 18 still 49
-glass 3840 18 still 48
-reveal 3840 18 still 88
-light 3840 18 still 35
+# Native 60 Hz negatives, loops and gallery
+# Frames are numbered from zero in each shot.
+# One second of overlap at each cut.
+# The shared liquid and water motion diverges after frame 324.
+# The reveal reaches the still studio plate at frame 635.
+# Film settings are in blender/essence.py.
+# Resume only with matching camera and material settings.
+silk 3840 18 still 30
+liquid 3840 18 still 123
+glass 3840 18 still 120
+reveal 3840 18 still 310
+light 3840 18 still 88
+light 1920 5 frame 0 1
+silk 1920 5 frame 0 1
+liquid 1920 5 frame 0 1
+glass 1920 6 frame 0 1
+reveal 1920 6 frame 0 1 635
+water 1920 5 frame 325 1
+bottle 1920 6 frame 0 1

@@ -38,7 +38,8 @@ S.render.resolution_percentage=100
 S.render.image_settings.file_format='JPEG'
 S.render.image_settings.quality=98
 S.render.image_settings.color_mode='RGB'
-S.render.fps=24
+S.render.fps=60
+S.render.fps_base=1
 S.view_settings.view_transform='AgX'
 S.view_settings.look='AgX - Medium High Contrast'
 S.world=b.data.worlds.new('Umber')
@@ -420,36 +421,41 @@ def reveal():
         camera((dist*sin(angle),-dist*cos(angle),1.55+1.83*w),(0,0,1.69),66,shift,roll=.123*(1-w),focus=-.48,fstop=2.8)
     return update
 
-lengths={'light':132,'silk':168,'liquid':192,'glass':192,'reveal':324,'bottle':120,'water':192,'hero':144}
+lengths=dict(light=330,silk=420,liquid=480,glass=480,reveal=810,bottle=300,water=480,hero=360)
+# Parameterized camera curves use these spans in frames, including a
+# short tail beyond the match point at the end of the macro shot.
+spans=dict(light=327.5,glass=477.5,reveal=807.5)
 if shot in lengths:
     studio()
     update={'light':light,'silk':silk,'liquid':liquid,'glass':macro,'reveal':reveal,'water':lambda:liquid(True)}.get(shot)
     if update:update=update()
     else:product();plinth();update=hero
     total=lengths[shot];S.frame_end=total
-    folder=root/'work'/('weave' if shot=='silk' else shot)
+    period=spans.get(shot,total)
+    folder=root/'work'/'negative'/shot
     folder.mkdir(exist_ok=True,parents=True)
     mode=args[3]
     print(shot,'start',mode,flush=True)
-    if mode=='bake':
+    if mode=='setup' and shot=='hero':
+        indices=[]
+        update(0)
+        S.render.filepath='//renders/hero-'
+        b.ops.file.pack_all()
+        b.ops.wm.save_as_mainfile(filepath=str(root/'deliverables'/'hero.blend'),compress=True)
+    elif mode=='bake':
         indices=[]
         exec((root/'blender/bake.py').read_text())
     elif mode=='preview': indices=[0,total//4,total//2,3*total//4,total-1]
     elif mode=='still':indices=[int(args[4])]
     else:
-        indices=range(int(args[4]),total,int(args[5]))
-        if shot=='reveal':indices=[i for i in indices if i<241]
-        if shot=='water':indices=[i for i in indices if i>=96]
+        indices=range(int(args[4]),int(args[6]) if len(args)>6 else total,int(args[5]))
 
     for i in indices:
         S.frame_set(i+1)
-        update(i/(total if shot in ('silk','bottle','water','liquid') else total-1))
+        update(i/period)
         file=folder/f'{mode}{i:04d}.jpg'
         if mode=='still':
             file=root/'deliverables'/f'{shot}.jpg'
-            if shot=='hero':
-                b.ops.file.pack_all()
-                b.ops.wm.save_as_mainfile(filepath=str(root/'deliverables'/f'{shot}.blend'),compress=True)
         if mode!='frame' or not file.exists():
             print(shot,i,width,samples,time.strftime('%H:%M:%S'),flush=True)
             render(file)

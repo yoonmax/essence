@@ -11,7 +11,7 @@ for filename in sys.argv[1:]:
     name=Path(filename).stem
     cap=cv.VideoCapture(filename)
     rate=cap.get(cv.CAP_PROP_FPS)
-    assert round(rate,3)==24, (filename,rate)
+    assert round(rate,3)==60, (filename,rate)
     frames=[]
     while True:
         valid,frame=cap.read()
@@ -20,14 +20,14 @@ for filename in sys.argv[1:]:
         frames.append(cv.resize(frame,(240,135),interpolation=cv.INTER_AREA))
     cap.release()
     total=len(frames)
-    expected={'silk':168,'liquid':192,'bottle':120}.get(name,912)
+    expected={'silk':420,'liquid':480,'bottle':300}.get(name,2280)
     assert total==expected,(filename,total)
     delta=np.array([cv.absdiff(f,frames[i-1]).mean() for i,f in enumerate(frames)])
     print(filename,total, 'frames', round(total/rate,2), 'seconds',flush=True)
     print('median step',round(np.median(delta[1:]),3),'boundary',round(delta[0],3),'largest steps',[(int(i),round(float(delta[i]),2)) for i in np.argsort(delta[1:])[::-1][:6]+1])
-    if expected!=912:assert delta[0]<=np.max(delta[1:])*1.15
+    if expected!=2280:assert delta[0]<=np.max(delta[1:])*1.15
     else:
-        for i in [120,264,432,600,768,837]:
+        for i in [300,660,1080,1500,1920,2093]:
             print(i, 'local steps',delta[i-3:i+4].round(2))
     for j in range(0,total,48):
         sheet=np.zeros((135*8,240*6,3),np.uint8)

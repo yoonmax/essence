@@ -1,4 +1,4 @@
-"""Conform the Cycles negative to 24 frames/s and prepare the gallery assets."""
+"""Finish the native 60 fps Cycles negative and prepare the gallery assets."""
 from pathlib import Path
 import cv2 as cv
 import sys, os, subprocess
@@ -11,7 +11,7 @@ os.chdir(base)
 media=Path('web/public')
 plates=Path('film/public/plates')
 delivery=Path('deliverables')
-lengths=dict(light=132,silk=168,liquid=192,glass=192,reveal=241,bottle=120,water=192)
+lengths=dict(light=330,silk=420,liquid=480,glass=480,reveal=635,bottle=300,water=480)
 loop=['silk','water','bottle']
 
 def write(dest,img,quality=97):
@@ -29,29 +29,23 @@ def load(path):
 def grid(h,w):
     return np.dstack(np.meshgrid(np.arange(w,dtype=np.float32),np.arange(h,dtype=np.float32)))
 
-def between(A,B,count):
-    """Bidirectional Dense Inverse Search. Warp each side using the opposing field."""
-    if count<2:return
-    h,w=A.shape[:2]
-    # At slow camera speeds use full-size flow on the product lettering.
-    factor=1 if w<=1920 else 2
-    x,y=[cv.resize(cv.cvtColor(v,cv.COLOR_BGR2GRAY),(w//factor,h//factor),interpolation=cv.INTER_AREA) for v in (A,B)]
-    dis=cv.DISOpticalFlow_create(cv.DISOPTICAL_FLOW_PRESET_FAST)
-    dis.setFinestScale(1)
-    dis.setVariationalRefinementIterations(3)
-    def flow(x,y):
-        f=dis.calc(x,y,None)
-        return cv.resize(f,(w,h))*factor if factor!=1 else f
-    fwd=flow(x,y);back=flow(y,x)
+def expose(current,neighbor):
+    """Approximate a 180 degree shutter with five taps on the current plate.
+    Estimate screen velocity at half resolution. No neighboring pixels are
+    composited and no intermediate frames are generated.
+    """
+    h,w=current.shape[:2]
+    def gray(im):
+        return cv.resize(cv.cvtColor(im,cv.COLOR_BGR2GRAY),(w//2,h//2),interpolation=cv.INTER_AREA)
+    estimator=cv.DISOpticalFlow_create(cv.DISOPTICAL_FLOW_PRESET_FAST)
+    velocity=estimator.calc(gray(current),gray(neighbor),None)
+    np.clip(velocity,-24,24,out=velocity)
+    offset=cv.resize(velocity,(w,h))*.20
     xy=grid(h,w)
-    def sample(im,field):
-        return cv.remap(im,field,None,cv.INTER_LINEAR,borderMode=cv.BORDER_REFLECT101)
-    for k in range(1,count):
-        t=k/count
-        # Invert the motion fields around a shared intermediate time
-        a=xy-t*sample(fwd,xy+t*back)
-        b=xy-(1-t)*sample(back,xy+(1-t)*fwd)
-        yield cv.addWeighted(sample(A,a),1-t,sample(B,b),t,0)
+    total=current.astype(np.uint16)
+    for k in (-2,-1,1,2):
+        total+=cv.remap(current,xy+offset*k,None,cv.INTER_LINEAR,borderMode=cv.BORDER_REFLECT101)
+    return cv.convertScaleAbs(total,alpha=.2)
 
 @lru_cache(maxsize=5)
 def lens(h,w):
@@ -68,33 +62,30 @@ def finish(img):
 
 def conform(shot):
     n=lengths[shot]
-    files=sorted(Path('work','weave' if shot=='silk' else shot).glob('frame*.jpg'))
-    if shot=='water':files=sorted(Path('work/liquid').glob('frame*.jpg'))+files
-    frames={int(p.stem[5:]):p for p in files}
-    start=0
-    if shot=='water':start=min(int(p.stem[5:]) for p in Path('work/water').glob('frame*.jpg'))
-    if not frames or 0 not in frames or max(frames)<n-8:raise ValueError(f'Incomplete shot {shot}')
-    frames[n]=frames[0] if shot in loop else frames[max(frames)]
-    keys=sorted(frames)
-    img=load(frames[keys[0]])
-    for i,j in zip(keys,keys[1:]):
-        if shot=='water' and j<start:continue
-        if shot=='water' and i<start:img=load(frames[i])
-        nxt=load(frames[j])
-        assert j-i<=8, f'Missing plate in {shot} at {i}'
-        dest=plates/shot
-        write(dest/f'{i}.jpg',finish(img))
-        for index,im in enumerate(between(img,nxt,j-i),1):
-            write(dest/f'{i+index}.jpg',finish(im))
-        img=nxt
-        if i%20==0:print(shot,i,flush=True)
+    dest=plates/shot
+    dest.mkdir(exist_ok=True,parents=True)
+    def frame(i):
+        source='liquid' if shot=='water' and i<325 else shot
+        im=load(Path('work','negative',source,f'frame{i:04d}.jpg'))
+        assert im.shape==(1080,1920,3), (shot,i,im.shape)
+        return im
+    start=325 if shot=='water' else 0
+    for i in range(start):
+        src=plates/'liquid'/f'{i}.jpg'
+        dst=dest/f'{i}.jpg'
+        if dst.exists():dst.unlink()
+        os.link(src,dst)
+    current=frame(start)
+    for i in range(start,n):
+        if i+1<n:nxt=frame(i+1)
+        elif shot in loop:nxt=frame(0)
+        else:nxt=frame(i-1)
+        write(dest/f'{i}.jpg',finish(expose(current,nxt)))
+        current=nxt
+        if i%60==0:print(shot,i,flush=True)
     if shot in loop:
-        for i in range(start):
-            src=plates/'liquid'/f'{i}.jpg'
-            dst=plates/shot/f'{i}.jpg'
-            if not dst.exists():os.link(src,dst)
         out=media/('liquid.mp4' if shot=='water' else f'{shot}.mp4')
-        subprocess.run(['ffmpeg','-loglevel','error','-y','-framerate','24','-i',f'{plates/shot}/%d.jpg','-frames:v',str(n),'-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-threads','4','-preset','medium','-crf','17','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-movflags','+faststart',str(out)],check=True)
+        subprocess.run(['ffmpeg','-loglevel','error','-y','-framerate','60','-i',f'{plates/shot}/%d.jpg','-frames:v',str(n),'-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709,format=yuv420p','-c:v','libx264','-fps_mode','cfr','-threads','4','-preset','medium','-crf','17','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-movflags','+faststart',str(out)],check=True)
 
 def gallery(name):
     x=finish(load(delivery/f'{name}.jpg'))

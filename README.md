@@ -8,7 +8,7 @@ An original, fictional eau de parfum. A single arch appears first in light, then
 
 ![ESSENCE](web/public/thumbnail.jpg)
 
-The 38-second master is a 3840 × 2160 composite at 24 fps. Its title, opening light effects and closing hero plate are native UHD. The moving Cycles plates are 1920 × 1080, enlarged during compositing. Their 12 fps source samples are conformed to 24 fps with motion interpolation. The web edition is a 1080p H.264 encode with stereo AAC audio.
+The film runs for 38 seconds at a constant 60 fps. Every moving plate is sampled directly in Cycles at 1920 × 1080 on the 60 Hz timeline. The 3840 × 2160 master combines these enlarged plates with native UHD typography, light effects and closing hero photography. The web edition is a 1080p60 H.264 encode with stereo AAC audio.
 
 ## Exhibition
 

@@ -1,3 +1,4 @@
+hero 3840 22 setup
 glass 1920 16 bake
 silk 1920 16 bake
 liquid 1920 16 bake
