@@ -1,0 +1,12 @@
+silk 1440 5 frame 0 2
+light 1440 5 frame 0 2
+liquid 1440 5 frame 0 2
+water 1440 5 frame 130 2
+glass 1920 6 frame 0 2
+reveal 1920 6 frame 0 2
+bottle 1920 6 frame 0 6
+silk 3840 18 still 40
+liquid 3840 18 still 49
+glass 3840 18 still 48
+reveal 3840 18 still 88
+light 3840 18 still 35

@@ -1,0 +1,16 @@
+node_modules/
+.DS_Store
+*.blend[0-9]*
+.vercel/
+__pycache__/
+work/
+deliverables/
+film/public/plates/
+film/public/mix.wav
+film/out/
+web/dist/
+web/public/essence.mp4
+.env*
+PROMPT.md
+audio/mix.wav
+audio/mix.mp3
