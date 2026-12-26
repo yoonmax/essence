@@ -119,7 +119,9 @@ def studio():
     em=node(m,'Emission');link(m,ramp.outputs[0],em.inputs[0]);link(m,em.outputs[0],m.node_tree.nodes['Material Output'].inputs[0])
     b.ops.mesh.primitive_plane_add(size=32,location=(0,6,2),rotation=(pi/2,0,.1))
     o=finish(b.context.object,m);o.scale.y=.5
+
     o.rotation_euler.rotate_axis('Z',-.69)
+    if shot=='silk':o.location.y=14;o.scale*=1.6
     m.cycles.emission_sampling='NONE'
     softbox((-4,-3,6),(0,0,1.5),2,5,305)
     softbox((3,1.5,4),(0,0,1.5),.52,6,460,(1,.81,.62))
@@ -293,15 +295,18 @@ def dust(scale):
 
 def silk():
     m=textile()
-    x,y,o,bend=patch('Bias cut',m,362,243,16,14)
+    x,y,o,bend=patch('Bias cut',m,395,324,15,16)
+    y+=2.2
+    fine=o.modifiers.new('Continuous selvage','SUBSURF')
+    fine.levels=1;fine.render_levels=1
     def update(t):
         a=t*2*pi
         c=x*.76+y*.62+.48*np.sin(.93*x-.67*y+a)+.21*np.cos(1.3*y+a)
         p=3.8*c-a+.24*np.cos(x+y+a)
         q=6.7*c+.86*y-2*a
         z=.45*np.sin(p)+.11*np.sin(2*p+.6)+.122*np.sin(q)+.025*np.sin(2*q)+.32*np.sin(y*.73-x*.49+a)+.13*np.cos(x*.94+y*1.5-a)
-        bend(x+.12*np.cos(p),y+.092*np.cos(p),1.25+z+.034*np.sin(p*3+.4*y))
-        camera((1.1*cos(a),-4.28+.58*sin(a),3.14+.41*cos(a)),(.75*sin(a),.21*cos(a),1.33),40,roll=.21*sin(a-.7),focus=-.22,fstop=.64)
+        bend(x+.12*np.cos(p),y+.092*np.cos(p),1.25+z+.023*np.sin(p*3+.4*y)+.119*np.maximum(y-3,0)**2)
+        camera((1.1*cos(a),-4.28+.58*sin(a),3.14+.41*cos(a)),(.75*sin(a),.21*cos(a),1.33),40,roll=.21*sin(a-.7),focus=-.22,fstop=.48)
     return update
 
 def liquid(loop=False):
@@ -314,10 +319,11 @@ def liquid(loop=False):
     for j in range(33):
         x0,y0,z0=rng.uniform(-2.8,2.8),rng.uniform(-1.6,1.5),rng.uniform(1,3.3)
         r=.02+.17*rng.random()**3
-        if j==0:x0,y0,z0,r=.22,-.33,1.866,.493
+        if j==0:x0,y0,z0,r=.22,-.33,2.117,.493
         if j>0 and abs(x0)<.97:x0+=1.02 if x0>=0 else -1.02
         obj=ball('Amber bead',(x0,y0,z0),(r,)*3,m,96 if j==0 else 40)
         obj.visible_shadow=False
+        obj.hide_render=j in (1,2,3,8,9,11,13,17,19,20,25,26,30,31,32)
         beads.append((obj,x0,y0,z0,r))
     def update(t):
         a=t*2*pi
@@ -383,13 +389,18 @@ def reveal():
         a=t*7.2
         p=x*1.26-y*2.9-a+.67*np.cos(y+.62*x+a)
         z=2.05+.73*np.sin(.97*x-a)+.28*np.sin(p)+.12*np.cos(2*p)+.49*y+1.4*np.sin(.41*x+.31*y+a)
-        bend(x,3.92+.83*y+.23*np.cos(p)+2.82*ease((t-.18)/.21),z-6*ease((t-.24)/.36))
+        # Silk rises behind the bottle on a shallow bias. Its lower edge
+        # keeps a soft clearance over the lip and its back stays clear of the scrim.
+        height=.24+np.logaddexp(0,4*(z-.24))/4
+        bend(x,3.92+.56*y+.19*np.cos(p)+.1*x,height+7*ease((t-.22)/.39))
         petals_move(t*2);motes(t)
         for obj in S.objects:
             if obj.name.startswith(('Mote','Petal')):
                 if obj.name.startswith('Petal'):
-                    obj.location.x+=(7 if obj.name=='Petal' or int(obj.name[-1])%2==0 else -7)*ease((t-.22)/.36)
-                    obj.location.y-=.53
+                    index=0 if obj.name=='Petal' else int(obj.name[-1])
+                    sign=1 if index%2==0 else -1
+                    obj.location.x=sign*(1.93+.18*(index%4)+.48*cos(index*5.2+a)+4.8*ease((t-.27)/.32))-.5
+                    obj.location.y=1.48+.19*sin(a+index)
                 if obj.name.startswith('Mote'):obj.location.z+=4*ease((t-.3)/.38)
         w=ease((t-.0743)/.67)
         angle=.39-.505*w
@@ -404,7 +415,7 @@ def reveal():
             eye=Vector((x+d*sin(ang),-d*cos(ang),z+1.17-1.31*pull))
             camera(eye,target,78-12*pull,roll=-.33+.46*u-.036*pull,focus=-.71+.23*pull,fstop=1.19+1.61*pull)
             return
-        dist=9.1+4.9*(1-(1-max(0,(t-.111)/.889))**3.6)
+        dist=9.1+4.9*(1-(1-min(1,max(0,(t-.111)/.632)))**2.65)
         angle+=.073*(1-ease((t-.111)/.175))
         camera((dist*sin(angle),-dist*cos(angle),1.55+1.83*w),(0,0,1.69),66,shift,roll=.123*(1-w),focus=-.48,fstop=2.8)
     return update
@@ -416,10 +427,14 @@ if shot in lengths:
     if update:update=update()
     else:product();plinth();update=hero
     total=lengths[shot];S.frame_end=total
-    folder=root/'work'/shot
+    folder=root/'work'/('weave' if shot=='silk' else shot)
     folder.mkdir(exist_ok=True,parents=True)
     mode=args[3]
-    if mode=='preview': indices=[0,total//4,total//2,3*total//4,total-1]
+    print(shot,'start',mode,flush=True)
+    if mode=='bake':
+        indices=[]
+        exec((root/'blender/bake.py').read_text())
+    elif mode=='preview': indices=[0,total//4,total//2,3*total//4,total-1]
     elif mode=='still':indices=[int(args[4])]
     else:
         indices=range(int(args[4]),total,int(args[5]))
@@ -432,8 +447,9 @@ if shot in lengths:
         file=folder/f'{mode}{i:04d}.jpg'
         if mode=='still':
             file=root/'deliverables'/f'{shot}.jpg'
-            b.ops.file.pack_all()
-            b.ops.wm.save_as_mainfile(filepath=str(root/'deliverables'/f'{shot}.blend'),compress=True)
+            if shot=='hero':
+                b.ops.file.pack_all()
+                b.ops.wm.save_as_mainfile(filepath=str(root/'deliverables'/f'{shot}.blend'),compress=True)
         if mode!='frame' or not file.exists():
             print(shot,i,width,samples,time.strftime('%H:%M:%S'),flush=True)
             render(file)

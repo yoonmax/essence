@@ -68,7 +68,7 @@ def finish(img):
 
 def conform(shot):
     n=lengths[shot]
-    files=sorted(Path('work',shot).glob('frame*.jpg'))
+    files=sorted(Path('work','weave' if shot=='silk' else shot).glob('frame*.jpg'))
     if shot=='water':files=sorted(Path('work/liquid').glob('frame*.jpg'))+files
     frames={int(p.stem[5:]):p for p in files}
     start=0

@@ -1,0 +1,5 @@
+glass 1920 16 bake
+silk 1920 16 bake
+liquid 1920 16 bake
+light 1920 16 bake
+reveal 1920 16 bake
