@@ -4,11 +4,18 @@ _The intangible, made tangible._
 
 An original, fictional eau de parfum. A single arch appears first in light, then in silk, then in amber. The same line becomes the shoulder of a thick crystal vessel with a fluted edge, a polished stone cap and three fine gold rings.
 
-[Watch or download the campaign](https://github.com/yoonmax/essence/releases/latest)
+[Watch the film and explore the bottle](https://essence-beta-peach.vercel.app) · [Download the campaign](https://github.com/yoonmax/essence/releases/latest)
 
 ![ESSENCE](web/public/thumbnail.jpg)
 
 The film runs for 38 seconds at a constant 60 fps. Every moving plate is sampled directly in Cycles at 1920 × 1080 on the 60 Hz timeline. The 3840 × 2160 master combines these enlarged plates with native UHD typography, light effects and closing hero photography. The web edition is a 1080p60 H.264 encode with stereo AAC audio.
+
+| Edition | Resolution | Frame rate | Frames | Play time |
+| --- | --- | --- | --- | --- |
+| [Web film](https://github.com/yoonmax/essence/releases/download/v1.0.0/essence.mp4) | 1920 × 1080 | 60 fps | 2,280 | 38 s |
+| [UHD composite](https://github.com/yoonmax/essence/releases/download/v1.0.0/ESSENCE-4K.mp4) | 3840 × 2160 | 60 fps | 2,280 | 38 s |
+
+FFprobe verified every frame timestamp at 1/60-second intervals in both editions. Both contain the same 48 kHz stereo soundtrack. The three silent loops run at 60 fps as well.
 
 ## Exhibition
 
